@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cada trabajo es una puerta de calidad: si falla, la integración falla y no se acepta el cambio.
+jobs:
+  lint:
+    name: Calidad del código
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install ruff
+      - run: ruff check .
+
+  tests:
+    name: Pruebas y cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas con cobertura mínima (incluye el proceso completo con los PDF ficticios)
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=60
+
+  seguridad:
+    name: Seguridad (dependencias y secretos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install pip-audit detect-secrets
+      - name: Vulnerabilidades en las dependencias fijadas
+        run: pip-audit -r requirements.txt
+      - name: Secretos en el repositorio
+        run: detect-secrets scan --all-files --exclude-files '(^\.git/|^data_demo/raw/|^data_demo/catalog\.json$|\.ipynb$|^docs/mockup/|^models/)' | python tools/check_secrets.py
+
+  modelo:
+    name: Entrenamiento de humo y registro del modelo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Entrena con datos inventados y registra las versiones
+        run: python tools/train_model.py --synthetic
+      - name: La demo de principio a fin
+        run: python main.py --demo
+
+  paquete-y-documentacion:
+    name: Paquete (wheel) y documentación
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install build mkdocs
+      - run: python -m build
+      - run: mkdocs build --strict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquete
+          path: dist/

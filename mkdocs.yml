@@ -1,0 +1,22 @@
+site_name: Archery Performance Analytics
+site_description: TFM - producto de datos para arqueros
+docs_dir: docs
+theme:
+  name: readthedocs
+nav:
+  - Inicio: index.md
+  - Entregas:
+      - Entrega 2 · Datos y preparación: entregas/02_datos_y_preparacion.md
+      - Entrega 3 · Machine Learning: entregas/03_machine_learning.md
+      - Entrega 4 · Frontal y UX: entregas/04_diseno_frontal_ux.md
+  - Guía de uso: guia_de_uso.md
+  - Arquitectura: arquitectura.md
+  - Modelo y reentrenamiento: modelo_y_reentrenamiento.md
+  - MLOps: mlops_y_reproducibilidad.md
+  - Rúbrica de madurez: rubrica_madurez.md
+  - Despliegue y costes: despliegue_y_costes.md
+  - Hoja de ruta: hoja_de_ruta.md
+  - Trabajo futuro: trabajo_futuro.md
+  - Categorías de edad: categorias_edad.md
+  - Probar en el móvil: probar_en_movil.md
+  - Desplegar la aplicación: desplegar_streamlit.md

@@ -1,0 +1,14 @@
+# Aspecto de la aplicación Streamlit: mismos colores que el prototipo HTML (docs/mockup/prototipo/styles.css)
+[theme]
+base = "light"
+primaryColor = "#1f5f4a"
+backgroundColor = "#f4f6f8"
+secondaryBackgroundColor = "#e6f1ec"
+textColor = "#17202b"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronómetro</title>
+<style>
+  :root { --brand: #1f5f4a; --line: #8a96a5; --ink: #1d2733; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 4px; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: transparent; }
+  h2 { font-size: 1.1rem; margin: 16px 0 6px; }
+  .card { background: #fff; border: 1px solid #d5dbe3; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ring { text-align: center; padding: 22px 12px; border-radius: 14px; border: 4px solid var(--line); background: #fff; margin-bottom: 12px; }
+  .ring.prep { border-color: #b45309; background: #fff7ed; }
+  .ring.shoot { border-color: #15803d; background: #f0fdf4; }
+  .ring.last { border-color: #a16207; background: #fefce8; }
+  .ring.over { border-color: #b91c1c; background: #fef2f2; }
+  .phase { font-size: 1.1rem; font-weight: 800; letter-spacing: .04em; }
+  .time { font-size: clamp(3rem, 16vw, 5.5rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .sub { color: #475569; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+  button { min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.small { min-height: 34px; padding: 4px 10px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; min-height: 40px; padding: 6px 14px; }
+  .seg button[aria-pressed="true"] { color: #fff; background: var(--brand); }
+  label { display: block; font-weight: 600; margin: 8px 0 4px; }
+  select { font: inherit; min-height: 40px; padding: 4px 8px; }
+  .free { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid #e3e8ee; text-align: left; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: #475569; font-size: .9rem; }
+  .sr { position: absolute; left: -9999px; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8edf3; } .card, .ring, button, select { background: #1b232d; color: var(--ink); } .ring.prep { background: #3a2a14; } .ring.shoot { background: #12301e; } .ring.last { background: #38300f; } .ring.over { background: #3a1717; } button.primary, .seg button[aria-pressed="true"] { background: var(--brand); color: #fff; } .sub, .muted { color: #a9b6c4; } }
+</style>
+</head>
+<body>
+<p class="muted">Controla el tiempo de la tanda como en la línea de tiro: dos pitidos para la preparación, uno para tirar y tres para cerrar.</p>
+<div class="card">
+  <div class="ring idle" id="ring" role="timer" aria-label="Cronómetro de tanda">
+    <div class="phase" id="phase">LISTO</div><div class="time" id="time">00:10</div><div class="sub" id="sub"></div>
+  </div>
+  <div class="row">
+    <button id="reset">↻ Reiniciar</button>
+    <button id="repeat" disabled>⟲ Repetir tanda</button>
+    <button id="start" class="primary">▶ Iniciar</button>
+    <button id="skip" disabled>⏭ Saltar preparación</button>
+  </div>
+  <p style="text-align:center">Tandas completadas: <strong id="done">0</strong> <button id="zero" class="small">Poner en 0</button></p>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Tiempos</h2>
+  <label>Preparación</label><div class="seg" id="prep" role="group" aria-label="Tiempo de preparación"></div>
+  <label>Tiempo de tiro</label><div class="seg" id="shoot" role="group" aria-label="Tiempo de tiro"></div>
+  <label for="arrows">Flechas por tanda</label>
+  <select id="arrows"><option value="3">3 flechas</option><option value="6">6 flechas</option></select>
+  <label style="font-weight:400"><input type="checkbox" id="sound" checked> Sonido</label>
+  <p class="muted" id="ref"></p>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Cronómetro libre</h2>
+  <div class="free" id="free" role="timer" aria-label="Cronómetro libre">00:00.0</div>
+  <div class="row"><button id="fstart" class="primary">▶ Iniciar</button><button id="flap" disabled>Vuelta</button><button id="freset">↻ Poner a cero</button></div>
+  <p class="muted">«Vuelta» anota un tiempo parcial sin parar el cronómetro (por ejemplo, para medir cuánto se tarda en cada flecha).</p>
+  <table id="laps" hidden><thead><tr><th>Vuelta</th><th class="num">Parcial</th><th class="num">Total</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+const PREP = [[0, "Ninguna"], [10, "10 s"], [20, "20 s"], [30, "30 s"]];
+const SHOOT = [[40, "40 s"], [90, "90 s"], [120, "2 min"], [180, "3 min"], [240, "4 min"]];
+const now = () => Date.now() + (window.__skew || 0);            // __skew solo lo usan las pruebas para adelantar el reloj
+const pad = (n) => String(n).padStart(2, "0");
+const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+const tenths = (ms) => { const t = Math.floor(ms / 100); return `${pad(Math.floor(t / 600))}:${pad(Math.floor(t / 10) % 60)}.${t % 10}`; };
+const $ = (id) => document.getElementById(id);
+
+const t = { prep: 10, shoot: 120, arrows: 3, sound: true, phase: "idle", running: false, endAt: 0, remaining: 0, warned: false, done: 0 };
+let free = { running: false, startAt: 0, elapsed: 0, laps: [] };
+let ctx = null;
+
+function say(text) { $("live").textContent = ""; setTimeout(() => { $("live").textContent = text; }, 30); }
+function beep(times) {
+  if (!t.sound) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < times; i++) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = 880; gain.gain.value = 0.2;
+      osc.connect(gain); gain.connect(ctx.destination);
+      const at = ctx.currentTime + i * 0.35;
+      osc.start(at); osc.stop(at + 0.2);
+    }
+  } catch (e) { /* sin audio: el cronómetro sigue funcionando */ }
+}
+
+function view() {
+  const rem = t.running ? t.endAt - now() : t.remaining;
+  if (t.phase === "idle") return { label: "LISTO", time: mmss((t.prep || t.shoot) * 1000), cls: "idle", sub: t.prep ? "Pulsa iniciar: empieza la preparación" : "Pulsa iniciar: empieza el tiempo de tiro" };
+  if (t.phase === "prep") return { label: "PREPARACIÓN", time: mmss(rem), cls: "prep", sub: "No se puede tirar todavía" };
+  if (t.phase === "shoot") {
+    const last = t.shoot > 30 && rem <= 30000;
+    return { label: last ? "¡TIRA! · ÚLTIMOS 30 s" : "¡TIRA!", time: mmss(rem), cls: last ? "last" : "shoot", sub: `Tanda ${t.done + 1}` };
+  }
+  return { label: "FIN DE LA TANDA", time: "00:00", cls: "over", sub: "Se han completado " + t.done + (t.done === 1 ? " tanda" : " tandas") };
+}
+
+function go(phase, seconds) { t.phase = phase; t.remaining = seconds * 1000; t.endAt = now() + t.remaining; t.running = true; t.warned = false; }
+function begin() {
+  if (t.prep > 0) { go("prep", t.prep); beep(2); say("Preparación"); } else { go("shoot", t.shoot); beep(1); say("Tira"); }
+}
+function start() {
+  if (t.running) { t.remaining = t.endAt - now(); t.running = false; return; }
+  if (t.phase === "prep" || t.phase === "shoot") { t.endAt = now() + t.remaining; t.running = true; return; }
+  begin();
+}
+function repeat() { if (t.phase === "over") t.done = Math.max(0, t.done - 1); begin(); }
+function reset() { t.phase = "idle"; t.running = false; t.remaining = 0; }
+function skip() { if (t.phase === "prep") { go("shoot", t.shoot); beep(1); say("Tira"); } }
+
+function tick() {
+  if (t.running) {
+    const rem = t.endAt - now();
+    if (rem <= 0) {
+      if (t.phase === "prep") { go("shoot", t.shoot); beep(1); say("Tira"); }
+      else { t.phase = "over"; t.running = false; t.remaining = 0; t.done += 1; beep(3); say("Fin de la tanda"); }
+    } else if (t.phase === "shoot" && t.shoot > 30 && rem <= 30000 && !t.warned) { t.warned = true; say("Quedan 30 segundos"); }
+  }
+  paint();
+}
+
+function buildSeg(id, list) {
+  $(id).innerHTML = list.map(([v, text]) => `<button type="button" data-v="${v}">${text}</button>`).join("");
+}
+function markSeg(id, key) {
+  $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === t[key])));
+}
+function paint() {
+  const v = view();
+  $("ring").className = "ring " + v.cls;
+  $("phase").textContent = v.label; $("time").textContent = v.time; $("sub").textContent = v.sub;
+  $("start").textContent = t.running ? "⏸ Pausar" : t.phase === "prep" || t.phase === "shoot" ? "▶ Seguir" : "▶ Iniciar";
+  $("repeat").disabled = t.phase === "idle";
+  $("skip").disabled = t.phase !== "prep";
+  $("done").textContent = t.done;
+  markSeg("prep", "prep"); markSeg("shoot", "shoot");
+  $("ref").textContent = `Tanda de ${t.arrows} flechas. Referencia de la WA: 40 segundos por flecha (${t.arrows === 3 ? "2 min" : "4 min"} para ${t.arrows}). En los últimos 30 segundos el estado cambia a «últimos 30 s».`;
+  const ms = free.elapsed + (free.running ? now() - free.startAt : 0);
+  $("free").textContent = tenths(ms);
+  $("fstart").textContent = free.running ? "⏸ Parar" : "▶ Iniciar";
+  $("flap").disabled = !free.running;
+  const rows = free.laps.map((l, i) => `<tr><td>${i + 1}</td><td class="num">${tenths(l - (free.laps[i - 1] || 0))}</td><td class="num">${tenths(l)}</td></tr>`).join("");
+  $("laps").hidden = !free.laps.length;
+  $("laps").querySelector("tbody").innerHTML = rows;
+}
+
+$("start").onclick = () => { start(); paint(); };
+$("reset").onclick = () => { reset(); paint(); };
+$("repeat").onclick = () => { repeat(); paint(); };
+$("skip").onclick = () => { skip(); paint(); };
+$("zero").onclick = () => { t.done = 0; paint(); };
+const settled = () => t.phase === "idle" || t.phase === "over";
+$("prep").onclick = (e) => { const b = e.target.closest("button"); if (b) { t.prep = Number(b.dataset.v); if (settled()) reset(); paint(); } };
+$("shoot").onclick = (e) => { const b = e.target.closest("button"); if (b) { t.shoot = Number(b.dataset.v); if (settled()) reset(); paint(); } };
+$("arrows").onchange = (e) => { t.arrows = Number(e.target.value); t.shoot = t.arrows === 3 ? 120 : 240; if (settled()) reset(); paint(); };
+$("sound").onchange = (e) => { t.sound = e.target.checked; };
+$("fstart").onclick = () => { if (free.running) { free.elapsed += now() - free.startAt; free.running = false; } else { free.startAt = now(); free.running = true; } paint(); };
+$("flap").onclick = () => { if (free.running) free.laps.push(free.elapsed + now() - free.startAt); paint(); };
+$("freset").onclick = () => { free = { running: false, startAt: 0, elapsed: 0, laps: [] }; paint(); };
+
+buildSeg("prep", PREP); buildSeg("shoot", SHOOT);
+setInterval(tick, 100);
+paint();
+</script>
+</body>
+</html>

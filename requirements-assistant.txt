@@ -1,0 +1,10 @@
+# Solo para el asistente normativo (opcional); el resto del proyecto usa requirements.txt
+streamlit
+python-dotenv
+pydantic
+langchain
+langchain-google-genai
+langchain-chroma
+langchain-text-splitters
+langgraph
+pypdf

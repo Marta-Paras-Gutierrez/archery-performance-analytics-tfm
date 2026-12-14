@@ -1,0 +1,81 @@
+{
+  "description": "Catálogo de los datos ficticios de la demo: hash de cada PDF y forma de cada tabla Gold. Se comprueba en tests/test_data_contract.py.",
+  "raw_pdf_sha256": {
+    "demo_aire_libre_resultados.pdf": "0d8270bff59400f4a0a5092e3a8f156d58c48505bcf194c3b02eee8fd5840f6f",
+    "demo_campo2_hojas_puntuacion.pdf": "68274aeedad5d1d61e9ecb0ea4981df5519951bee35c4d60ef1f1d30af271431",
+    "demo_campo_hojas_puntuacion.pdf": "48ecac1e571a4d42adadfd96770fdc6e4d811333b584f70d3edb6725c620e3f1",
+    "demo_sala_resultados.pdf": "8b1cff3a4ea29b23b3803e823054ec75828b9cf4edfc61ad29d2e0c87926052e"
+  },
+  "tables": {
+    "gold_results": {
+      "columns": [
+        "age_class",
+        "archer_id",
+        "club_name",
+        "competition",
+        "competition_id",
+        "discipline",
+        "division_code",
+        "gap_to_first",
+        "group_size",
+        "position",
+        "result_id",
+        "round1_score",
+        "round2_score",
+        "sex_code",
+        "start_date",
+        "tiebreak_1",
+        "tiebreak_2",
+        "total_score"
+      ],
+      "rows": 32
+    },
+    "gold_target_performance": {
+      "columns": [
+        "competition_id",
+        "diff_vs_group",
+        "division_code",
+        "group_avg_points",
+        "misses",
+        "row_order",
+        "scorecard_id",
+        "sex_code",
+        "target",
+        "target_points"
+      ],
+      "rows": 1012
+    },
+    "gold_scorecard_performance": {
+      "columns": [
+        "archer_id",
+        "arrows_shot",
+        "avg_points_per_arrow",
+        "competition_id",
+        "discipline",
+        "division_code",
+        "group_rank",
+        "group_size",
+        "miss_pct",
+        "misses",
+        "region_code",
+        "scorecard_id",
+        "sex_code",
+        "total_n5",
+        "total_n6",
+        "total_score"
+      ],
+      "rows": 46
+    },
+    "gold_archer_clubs": {
+      "columns": [
+        "archer_id",
+        "club_name",
+        "first_seen",
+        "is_current",
+        "last_seen",
+        "results"
+      ],
+      "rows": 26
+    }
+  }
+}

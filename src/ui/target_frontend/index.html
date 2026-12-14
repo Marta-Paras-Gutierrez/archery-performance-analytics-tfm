@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diana táctil</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  #box { display: flex; justify-content: center; }
+  svg { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; background: #fff; border: 1px solid #d9dfe6; border-radius: 10px; }
+  svg.off { opacity: .45; cursor: not-allowed; }
+  p { margin: 6px 0 0; font-size: 12px; color: #52606d; text-align: center; }
+</style>
+</head>
+<body>
+<div id="box"></div>
+<p id="note"></p>
+<script src="target.js"></script>
+<script>
+/* Diana táctil para Streamlit. Usa el mismo target.js que el prototipo HTML, así que la puntuación es idéntica.
+ * Protocolo de componentes de Streamlit: avisa de que está listo, recibe "streamlit:render" con los argumentos y devuelve
+ * cada toque con "streamlit:setComponentValue" ({label, x, y, spot, n}); n es único en cada toque para que Streamlit lo vea como nuevo. */
+(function () {
+  const send = (type, data) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  let args = null;
+
+  function faceBody(faceId) {
+    const face = Target.FACES[faceId];
+    const { rings, xRadius, spots } = Target.faceRings(faceId);
+    const line = face.radiusCm * 0.004;
+    let body = "";
+    spots.forEach((spot) => {
+      body += `<g transform="translate(${spot.x} ${-spot.y})">`;
+      rings.forEach((ring) => { body += `<circle cx="0" cy="0" r="${ring.r}" fill="${ring.bg}" stroke="#111" stroke-width="${line}"/>`; });
+      if (xRadius > 0) body += `<circle cx="0" cy="0" r="${xRadius}" fill="none" stroke="#111" stroke-width="${line}"/>`;
+      rings.forEach((ring) => {
+        if (ring.ring === face.top && face.hasX) return;
+        const yy = ring.ring === face.top ? face.ringCm * 0.25 : -(ring.r - face.ringCm / 2) + face.ringCm * 0.25;
+        body += `<text x="0" y="${yy}" font-size="${face.ringCm * 0.7}" text-anchor="middle" fill="${ring.fg}" pointer-events="none" font-weight="700">${ring.ring}</text>`;
+      });
+      body += "</g>";
+    });
+    return body;
+  }
+
+  function dots(faceId, arrows) {
+    const face = Target.FACES[faceId];
+    const dot = Math.max(face.radiusCm * 0.022, 0.5);
+    return arrows.map((a) => {
+      if (a.x == null) return "";
+      const spot = face.spots[a.spot || 0] || face.spots[0];
+      return `<circle cx="${spot.x + a.x}" cy="${-(spot.y + a.y)}" r="${dot}" fill="${a.cur ? "#fff" : "#17202b"}" stroke="${a.cur ? "#17202b" : "#fff"}" stroke-width="${dot * 0.45}" pointer-events="none"/>`;
+    }).join("");
+  }
+
+  function draw() {
+    const face = Target.FACES[args.face];
+    if (!face || face.noGeometry) { document.getElementById("box").innerHTML = ""; document.getElementById("note").textContent = "Esta diana no se puede anotar tocando; usa las teclas."; return; }
+    const view = Target.viewOf(args.face);
+    const wide = face.spots.length > 1 ? "max-width:300px;" : "max-width:420px;";
+    document.getElementById("box").innerHTML =
+      `<svg id="t" class="${args.disabled ? "off" : ""}" style="${wide}" data-view='${JSON.stringify(view)}' viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Diana: toca para anotar una flecha">${faceBody(args.face)}${dots(args.face, args.arrows || [])}</svg>`;
+    document.getElementById("note").textContent = args.disabled ? "Parte oficial completa." : "Toca donde ha caído la flecha. Punto blanco: tanda en curso.";
+    requestAnimationFrame(() => send("streamlit:setFrameHeight", { height: document.body.scrollHeight + 8 }));
+  }
+
+  document.addEventListener("click", (e) => {
+    const svg = e.target.closest("svg#t");
+    if (!svg || !args || args.disabled) return;
+    const p = Target.clientToCm(svg.getBoundingClientRect(), e.clientX, e.clientY, JSON.parse(svg.dataset.view));
+    const hit = Target.locate(args.face, p.x, p.y);
+    send("streamlit:setComponentValue", { dataType: "json", value: { label: hit.label, x: Math.round(hit.x * 10) / 10, y: Math.round(hit.y * 10) / 10, spot: hit.spot, n: Date.now() + Math.random() } });
+  });
+
+  window.addEventListener("message", (e) => {
+    if (!e.data || e.data.type !== "streamlit:render") return;
+    args = e.data.args || {};
+    draw();
+  });
+  send("streamlit:componentReady", { apiVersion: 1 });
+})();
+</script>
+</body>
+</html>

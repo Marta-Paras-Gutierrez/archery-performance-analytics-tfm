@@ -1,0 +1,13 @@
+# Dependencias de la aplicación Streamlit para desplegarla (Streamlit Community Cloud la busca junto al archivo principal).
+# Versiones abiertas a propósito: la plataforma elige las compatibles con su Python. Las versiones exactas probadas están en ../requirements.txt.
+streamlit>=1.42
+pandas
+numpy
+scipy
+scikit-learn
+matplotlib
+reportlab
+pypdf>=6.21.4
+pdfplumber>=0.11
+openpyxl
+requests

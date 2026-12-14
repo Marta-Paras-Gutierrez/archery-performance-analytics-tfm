@@ -1,0 +1,72 @@
+# Archivos que genera Python al ejecutar
+__pycache__/
+*.pyc
+
+# Entorno virtual (si se usa)
+.venv/
+venv/
+
+# Notebooks: copias automáticas de Jupyter
+.ipynb_checkpoints/
+
+# Editor y sistema operativo
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Datos personales o generados (no se suben; se recrean con python main.py)
+# PDF originales descargados (los términos de uso de Ianseo prohíben publicarlos)
+data/raw/
+# Registro nombre <-> archer_id: el único fichero con nombres reales
+data/private/
+data/silver/
+data/gold/
+data/archery.db
+# Salida del modo demostración (sus PDF ficticios en data_demo/raw/ sí se suben)
+data_demo/private/
+data_demo/silver/
+data_demo/gold/
+data_demo/reference/
+data_demo/archery.db
+
+# Cualquier PDF (puede contener nombres reales), salvo los ficticios de la demostración y el acta de ejemplo ficticia
+*.pdf
+!data_demo/raw/*.pdf
+!docs/mockup/acta_ejemplo_datos_ficticios.pdf
+docs/mockup/prototipo/acta_prueba.pdf
+
+# Documentos Word (modelos de acta con nombres, licencias y firmas reales)
+*.docx
+
+# Cualquier Excel (listados con datos personales), salvo el registro de fuentes
+*.xlsx
+!data/reference/sources.xlsx
+
+# Texto extraído de los libros de World Archery
+data/reference/*.txt
+
+# Excel abierto (archivo temporal)
+~$*
+
+# Asistente normativo: clave de la API, libros de reglas (derechos de World Archery) y base vectorial
+.env
+.env.*
+!.env.example
+data/rulebooks/
+data/chroma_rulebooks/
+
+# Registro de ejecución (logging)
+logs/
+
+# Salidas de construcción (paquete y documentación)
+build/
+dist/
+*.egg-info/
+site/
+.coverage
+
+# Datos reales seudonimizados para la demo HTML (los genera tools/export_demo_data.py)
+docs/mockup/prototipo/datos_reales.js
+
+# Secretos de Streamlit (despliegue)
+.streamlit/secrets.toml

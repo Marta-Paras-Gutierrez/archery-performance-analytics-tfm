@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archery-performance-analytics"
+version = "0.4.0"
+description = "Producto de datos para arqueros: posición en una competición, evolución, mejores y peores dianas y puntuación esperada."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Marta Paras Gutierrez" }]
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+    "reportlab>=4.0",
+    "pypdf>=6.21.4",
+    "pdfplumber>=0.11",
+    "openpyxl>=3.1",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.42"]
+assistant = ["streamlit>=1.42", "python-dotenv", "pydantic", "langchain", "langchain-google-genai",
+             "langchain-chroma", "langchain-text-splitters", "langgraph"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "pip-audit>=2.7", "detect-secrets>=1.5", "build>=1.2",
+       "mkdocs>=1.6"]
+
+# Comandos que se instalan con `pip install -e .` (los datos se buscan en la carpeta del proyecto o en ARCHERY_HOME)
+[project.scripts]
+archery = "main:main"
+archery-train = "src.mlops.cli:train_main"
+archery-promote = "src.mlops.cli:promote_main"
+archery-predict = "src.mlops.cli:predict_main"
+archery-monitor = "src.mlops.cli:monitor_main"
+
+[tool.setuptools]
+py-modules = ["main"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["src/assistant/chat_app.py"]      # app de Streamlit: se prueba a mano, no con pruebas automáticas
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+# Rutas con barra: solo las carpetas de la raíz (un nombre suelto como "data" también excluiría src/data/)
+extend-exclude = ["notebooks/**", "docs/**", "data/**", "data_demo/**", "models/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E402"]      # líneas largas en comentarios y imports tras sys.path (patrón de main.py y tools/)

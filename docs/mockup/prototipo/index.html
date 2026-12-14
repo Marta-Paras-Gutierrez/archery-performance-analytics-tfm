@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archery Performance Analytics · prototipo</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f5f4a">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <!-- Acceso -->
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="card login-card" autocomplete="off" novalidate>
+      <h1>Archery Performance Analytics</h1>
+      <p class="muted">Prototipo con datos ficticios.</p>
+      <label for="login-user">Usuario</label>
+      <input id="login-user" name="user" type="text" autocapitalize="none" spellcheck="false">
+      <label for="login-pass">Contraseña</label>
+      <input id="login-pass" name="pass" type="password">
+      <p id="login-error" class="msg msg-bad" role="alert" hidden></p>
+      <button type="submit" class="btn primary">Entrar</button>
+      <p class="hint">Usuarios de prueba: <code>arquera</code>, <code>entrenador</code>, <code>juez</code>,
+        <code>admin</code> y <code>todo</code> (arquero, entrenador y juez). Contraseña: <code>1234</code>.</p>
+    </form>
+  </section>
+
+  <!-- Aplicación -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">Archery Performance Analytics<small id="data-note">Prototipo · datos ficticios</small><small id="net-state" role="status"></small></div>
+      <div class="who">
+        <label id="as-wrap" for="as-select" hidden>Ver como
+          <select id="as-select"></select>
+        </label>
+        <span id="who-name" class="who-name"></span>
+        <button id="reset" class="btn small" type="button" title="Vuelve a los datos de partida">Reiniciar demo</button>
+        <button id="logout" class="btn small" type="button">Salir</button>
+      </div>
+    </header>
+    <nav id="nav" class="nav" aria-label="Secciones"></nav>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="datos_reales.js"></script>   <!-- opcional: lo genera tools/export_demo_data.py (no se sube) -->
+  <script src="real.js"></script>
+  <script src="target.js"></script>
+  <script src="bracket.js"></script>
+  <script src="app.js"></script>
+  <script>
+    /* Aviso de conexión y registro del service worker (solo con https o localhost; con file:// no se registra) */
+    (function () {
+      const note = document.getElementById("net-state");
+      function net() { note.textContent = navigator.onLine ? "" : "Sin conexión: las tiradas se guardan en este dispositivo"; }
+      window.addEventListener("online", net); window.addEventListener("offline", net); net();
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        navigator.serviceWorker.register("sw.js").catch(function () { /* sin service worker la aplicación funciona igual, solo con conexión */ });
+      }
+    })();
+  </script>
+</body>
+</html>
